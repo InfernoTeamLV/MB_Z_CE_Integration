@@ -1,0 +1,18 @@
+{
+  "name": "mindbody-coachengine-relay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Signed Mindbody client.created webhook relay to Zapier / LeadConnector",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "netlify dev",
+    "test": "node --test tests/*.test.mjs",
+    "sign:sample": "node --env-file=.env scripts/sign-sample.mjs"
+  },
+  "devDependencies": {
+    "netlify-cli": "27.20.1"
+  }
+}
