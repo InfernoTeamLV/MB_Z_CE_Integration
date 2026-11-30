@@ -1,8 +1,9 @@
 # Relay engineering guidance
 
 - This is the independent Mindbody / Zapier integration repository. Its only Git
-  remote is InfernoTeamLV/MB_Z_CE_Integration. Never publish the parent TNT app or
-  other nested campaign repositories here.
+  remote is InfernoTeamLV/MB_Z_CE_Integration. Keep its application folder outside
+  the TNT repository. Do not copy other projects' source, configuration or
+  credentials into this repository.
 - Use Node 24 and npm ci with package-lock.json. Keep dependencies small. Verify
   official vendor documentation before changing signatures or integrations.
 - Keep authorization and validation on the backend. Accept HEAD and signed POST

@@ -22,7 +22,8 @@ until a separately reviewed merge. No merge is performed by this task.
 ## Deployment settings
 
 1. After approval, import **MB_Z_CE_Integration** into its own Netlify project.
-   Repository root is the base directory; do not use the parent TNT checkout.
+   Repository root is the base directory; open the standalone relay folder as its
+   own project. TNT has its own separate checkout.
 2. Confirm Node 24, `npm run build`, publish `public`, functions
    `netlify/functions`, and the committed npm lockfile. Netlify installs dev
    dependencies for build tooling via NPM_FLAGS. Build does not need real secrets.
@@ -115,5 +116,5 @@ and a new deploy to restore the last known behavior. Preserve the outbox and its
 deduplication keys. Do not force-push, delete hosted data, or restore old schema
 snapshots as a routine code rollback.
 
-The parent TNT app has a separate origin and deployment. Its configuration and
+The TNT app has a separate application folder, origin and deployment. Its configuration and
 history must never be pushed to the integration repository or used for this site.

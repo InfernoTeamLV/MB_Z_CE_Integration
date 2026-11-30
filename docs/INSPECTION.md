@@ -3,11 +3,11 @@
 Inspected on November 30, 2026. No credentials or existing environment contents
 were copied into the integration.
 
-- Current workspace is the TNT training application: React 19, TypeScript 6,
+- The originally inspected workspace was the TNT training application: React 19, TypeScript 6,
   Vite 8, React Router, Supabase-backed features, Vitest and a PWA. It targets
   Node 24 / npm 11 and uses package-lock.json. Its Netlify build produces `dist`,
   has a SPA catch-all rewrite and security headers, and has no Netlify Functions.
-- Parent origin is InfernoTeamLV/TNT-APP, on codex/owner-role-access. Existing
+- TNT's origin is InfernoTeamLV/TNT-APP, on codex/owner-role-access. Existing
   uncommitted .gitignore / .prettierignore changes, AGENTS.md and Black Friday
   planning documentation were present and preserved.
 - landing-page, black-friday and cyber-monday are independent repositories with
@@ -25,16 +25,16 @@ were copied into the integration.
 - GitHub inspection found InfernoTeamLV/MB_Z_CE_Integration public, writable and
   empty. Copying TNT history there would expose unrelated application source and
   produce the wrong deployment. Changing the parent origin would break TNT's
-  workflow. The relay therefore lives in an independent nested repository at
-  `integrations/mindbody-coachengine-relay`, with the requested remote and branch.
+  workflow. The relay lives in a standalone sibling application folder,
+  `ChatGPT/mindbody-coachengine-relay`, with the requested remote and branch.
+  Open that folder separately in VS Code; it is outside `ChatGPT/inferno-tnt-app`.
 - Replacing root package.json or netlify.toml would break the TNT build / routing.
   The relay owns its own package, lockfile, .env.example and Netlify configuration.
-  Parent .gitignore / .prettierignore, ESLint and Vitest receive only narrow
-  exclusions so the two projects' tooling cannot pick up one another's files.
-  Those parent edits belong to TNT and are not committed to MB_Z_CE_Integration.
-  Running the original parent check also exposed ESLint scanning an existing
-  Black Friday backup. The same narrow boundary exclusions now cover all the
-  independent repositories in parent ESLint / Vitest discovery.
+  No TNT configuration changes are needed for the standalone application.
+  Temporary TNT tool-discovery exclusions added during the first implementation
+  were removed when the relay was moved out. TNT's existing local changes were
+  preserved. Its pre-existing campaign-discovery tooling issue remains a TNT
+  concern and does not affect the relay's independent checks.
 - Persistent idempotency and atomic queue claims require transactional storage.
   Netlify Database is used instead of an in-memory Set, filesystem state or a
   blob read-then-write lock. Hosted database provisioning and cost approval remain

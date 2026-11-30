@@ -27,7 +27,7 @@ Local verification on November 30, 2026, using Node 24.22.1 and npm 11.20.0.
   failures, non-2xx / rate-limit / redirect responses, bounded backoff, timeout /
   network uncertainty, abandoned sends, completion-write failures and retention.
 
-## Parent TNT checks
+## Separate TNT checks (historical)
 
 The existing npm run check workflow was run. Its original lint discovery crossed
 into a Black Friday backup repository; narrow project-boundary and cache exclusions
@@ -42,6 +42,11 @@ production build, all 24 generated-worker offline checks, performance budgets,
 production artifacts and the parent source secret scan also passed. The first
 resource-contended run is retained here as a test-timing limitation.
 
+Those TNT results used temporary project-discovery exclusions during the initial
+implementation. The exclusions were removed when the relay was moved into a
+standalone sibling folder, restoring TNT to its pre-task local state. The relay's
+build, tests, database and deployment have no dependency on the TNT project.
+
 ## Deployment limits
 
 No hosted deployment or database provisioning was performed. Production security
@@ -52,3 +57,13 @@ testing. Throughput is deliberately bounded at three deliveries per minute.
 
 Tests used synthetic contacts and mocked HTTP delivery only. No live subscription,
 Zap or forwarding configuration was enabled.
+
+## Standalone application relocation
+
+The complete relay checkout now lives at
+`C:\Users\jaqwa\Documents\ChatGPT\mindbody-coachengine-relay`, alongside TNT.
+Git HEAD, Git configuration, the private local environment file and the lockfile
+were checked for integrity across the move. Dependencies and local runtime state
+were preserved. All 37 relay tests and the source/default checks passed from the
+new application directory; the dependency audit reported zero vulnerabilities.
+TNT's Git diff was restored to its original local changes, without relay exclusions.

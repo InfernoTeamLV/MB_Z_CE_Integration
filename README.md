@@ -1,7 +1,16 @@
 # Mindbody → Netlify → Zapier → Coach Engine
 
 Independent relay for Inferno Hot Pilates. **Live forwarding is disabled by default.**
-The existing TNT React application and campaign repositories remain independent.
+Open this repository's root as its own VS Code project. It is a standalone
+application stored alongside the TNT application, outside TNT's repository:
+
+```text
+ChatGPT/
+  inferno-tnt-app/
+  mindbody-coachengine-relay/
+```
+
+Each application owns its Git history, dependencies, environment and deployment.
 
 ## Architecture and files
 
@@ -36,7 +45,7 @@ exact request bytes. Verification uses a constant-time comparison.
 ## Local commands
 
 Use **Node 24 and npm 11+**; `.nvmrc` and `engines` declare this requirement.
-The machine's default runtime may differ; do not change the system runtime for TNT.
+The machine's default runtime may differ; select Node 24 for this project's terminal.
 From this relay directory, with Node 24 selected in your terminal:
 
 ```powershell
