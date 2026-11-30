@@ -1,0 +1,54 @@
+# Verification record
+
+Local verification on November 30, 2026, using Node 24.22.1 and npm 11.20.0.
+
+## Relay checks
+
+- Original generated source: 14 / 14 tests passed before integration.
+- Final receiver / dispatcher / SQL / runtime suite: 37 / 37 tests passed.
+- Formatting, source syntax, Node runtime and disabled-default checks passed.
+- Source secret-pattern scan passed; .env and local runtime state are Git-ignored.
+- Clean npm install verified. Initial Netlify CLI dependency audit exposed
+  GHSA-g3hv-75wg-m249 in minimatch; a targeted override to 11.0.5 resolved it.
+  The final full npm audit reported zero vulnerabilities. No forced downgrade or
+  automatic audit fix was used.
+- Netlify CLI bundled all three functions; manifest identified modern runtime
+  API v2, Node 24, the one-minute dispatcher and daily maintenance schedules.
+  The installed Netlify packager selects NFT for modern v2 functions; the
+  inherited legacy esbuild override was removed to use that supported default.
+  Archive inspection found no .env, .git or local state files in the bundles.
+- Actual loopback HTTP requests against the mocked harness: HEAD 200, GET 405,
+  unsigned POST 401, valid signed client.created POST 202, repeated POST 202,
+  correctly signed wrong-site event 204. Exactly one mock sink delivery occurred.
+- A fresh process reopened the on-disk synthetic outbox and confirmed one
+  delivered row, one send attempt, and a cleared contact payload.
+- Synthetic delivery covers database commit acknowledgements lost to the caller,
+  concurrency, persistent duplication, altered messages, invalid input, storage
+  failures, non-2xx / rate-limit / redirect responses, bounded backoff, timeout /
+  network uncertainty, abandoned sends, completion-write failures and retention.
+
+## Parent TNT checks
+
+The existing npm run check workflow was run. Its original lint discovery crossed
+into a Black Friday backup repository; narrow project-boundary and cache exclusions
+corrected that tooling conflict without changing application logic or dependencies.
+Formatting, ESLint and TypeScript checks then passed. The first full UI suite
+reported 152 passing tests and four timing failures across ProfileSelection,
+ConnectedBiometrics and MemberDashboard. All 19 tests in those three files passed
+when rerun with one worker, consistent with local timing contention. No application
+test expectations or timeouts were changed. The final full rerun passed all 156
+tests in 36 files with the normal two-worker configuration. Public assets, the
+production build, all 24 generated-worker offline checks, performance budgets,
+production artifacts and the parent source secret scan also passed. The first
+resource-contended run is retained here as a test-timing limitation.
+
+## Deployment limits
+
+No hosted deployment or database provisioning was performed. Production security
+headers, actual Mindbody delivery, Zapier task execution and Coach Engine mapping
+still need separately approved deployed verification. PGlite tests serialize SQL
+execution within one process; they do not replace multi-instance PostgreSQL load
+testing. Throughput is deliberately bounded at three deliveries per minute.
+
+Tests used synthetic contacts and mocked HTTP delivery only. No live subscription,
+Zap or forwarding configuration was enabled.

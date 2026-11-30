@@ -5,14 +5,31 @@
   "type": "module",
   "description": "Signed Mindbody client.created webhook relay to Zapier / LeadConnector",
   "engines": {
-    "node": ">=22.13.0"
+    "node": "24.x",
+    "npm": ">=11"
   },
   "scripts": {
-    "dev": "netlify dev",
+    "dev": "netlify dev --offline",
+    "dev:synthetic": "node scripts/synthetic-server.mjs",
+    "build": "node scripts/check-source.mjs",
+    "check": "npm run format && npm run build && npm test",
+    "format": "prettier --check .",
+    "format:write": "prettier --write .",
     "test": "node --test tests/*.test.mjs",
-    "sign:sample": "node --env-file=.env scripts/sign-sample.mjs"
+    "db:migrate:local": "netlify database migrations apply",
+    "sign:sample": "node --env-file=.env scripts/sign-sample.mjs",
+    "security:check": "node scripts/check-secrets.mjs && npm audit --audit-level=low"
+  },
+  "dependencies": {
+    "@netlify/database": "2.0.4",
+    "pg": "8.23.1"
+  },
+  "overrides": {
+    "minimatch@>=7.0.0 <11.0.1": "11.0.5"
   },
   "devDependencies": {
-    "netlify-cli": "27.20.1"
+    "@electric-sql/pglite": "0.5.12",
+    "netlify-cli": "27.20.1",
+    "prettier": "3.9.9"
   }
 }

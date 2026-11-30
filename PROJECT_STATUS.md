@@ -1,17 +1,12 @@
 # Project status
 
-- [x] Netlify function scaffold
-- [x] URL verification via HEAD
-- [x] HMAC-SHA256 signature verification
-- [x] Site ID + `client.created` filtering
-- [x] Opt-in forwarding switch (off by default)
-- [x] Local automated tests
-- [ ] Real Netlify site deployed (requires your Netlify account)
-- [ ] Live environment variables configured
-- [ ] Mindbody pending subscription created / signing key saved
-- [ ] Signed synthetic event sent to actual Netlify endpoint
-- [ ] Zapier/Coach Engine contact mapping revalidated
-- [ ] Persistent deduplication + queue for stronger delivery guarantees
-- [ ] Live Mindbody subscription activated
-
-**Do not activate Mindbody before running the signed integration test.**
+- Implemented: HEAD / signed POST receiver, Site ID filter, minimal contact mapping,
+  durable outbox, persistent idempotency, bounded retries, uncertain-delivery hold,
+  retention, nonproduction forwarding guard, synthetic tests and local harness.
+- Prepared: independent repository, Node 24 lockfile, Netlify configuration,
+  database migration, CI checks and deployment / Insomnia runbooks.
+- Not performed: hosted deploy, hosted database provisioning, real environment
+  configuration, live Mindbody subscriptions, Zap publication or real forwarding.
+- Required before launch: approve hosting and database cost; validate deployed
+  endpoint/security headers and production database concurrency; confirm actual
+  Zapier / LeadConnector mappings and recovery ownership using approved test scope.
