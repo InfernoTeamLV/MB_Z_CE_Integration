@@ -1,6 +1,6 @@
 # Project status
 
-- Implemented: HEAD / signed POST receiver, Site ID filter, minimal contact mapping,
+- Implemented: GET/HEAD health checks and signed POST receiver, Site ID filter, minimal contact mapping,
   durable outbox, persistent idempotency, bounded retries, uncertain-delivery hold,
   retention, nonproduction forwarding guard, synthetic tests and local harness.
 - Prepared: independent repository, Node 24 lockfile, Netlify configuration,

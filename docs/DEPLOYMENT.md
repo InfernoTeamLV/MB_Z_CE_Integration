@@ -44,7 +44,7 @@ until a separately reviewed merge. No merge is performed by this task.
    Preview databases are isolated branches, but may contain copied production data
    once production is populated; do not share preview links or expose data APIs.
 7. Public receiver path is exactly `/.netlify/functions/mindbody-webhook`. There
-   is no rewrite or catch-all SPA fallback. Verify HTTPS HEAD 200, GET 405, unsigned
+   is no rewrite or catch-all SPA fallback. Verify HTTPS HEAD 200, GET 200, unsigned
    POST 401 with configured synthetic key, and signed relevant POST 503 while off.
 8. Inspect actual function response headers (no-store, nosniff, restrictive CSP,
    no framing), static headers and platform HTTPS. Static `[[headers]]` rules do

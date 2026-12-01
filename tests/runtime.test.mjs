@@ -29,11 +29,14 @@ test("Netlify environment reader disables forwarding outside production", async 
       environment({ deploy: { context: "production" } }).WEBHOOK_FORWARDING_ENABLED,
       "true"
     );
-    assert.equal(
-      (await handler(new Request("http://localhost/test", { method: "HEAD" }), {}))
-        .status,
-      200
-    );
+    for (const method of ["HEAD", "GET"]) {
+      const health = await handler(
+        new Request("http://localhost/test", { method }),
+        {}
+      );
+      assert.equal(health.status, 200);
+      assert.equal(await health.text(), "");
+    }
     const response = await dispatcher(new Request("http://localhost/test"), {});
     assert.deepEqual(await response.json(), { enabled: false });
     assert.equal(config.schedule, "* * * * *");

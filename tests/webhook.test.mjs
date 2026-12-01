@@ -30,26 +30,26 @@ globalThis.fetch = async () => {
   throw new Error("External HTTP disabled in tests");
 };
 
-test("HEAD returns 200 with empty configuration and no database", async () => {
-  const response = await call(
-    new Request("http://localhost/test", { method: "HEAD" }),
-    {
+test("HEAD and GET return empty health responses without configuration or storage", async () => {
+  for (const method of ["HEAD", "GET"]) {
+    const response = await call(new Request("http://localhost/test", { method }), {
       env: {},
       getOutbox: () => {
-        throw new Error();
+        throw new Error("Health checks must not access storage");
       }
-    }
-  );
-  assert.equal(response.status, 200);
-  assert.equal(await response.text(), "");
-  assert.equal(response.headers.get("cache-control"), "no-store");
-  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+    });
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), "");
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  }
 });
+
 test("unsupported methods return 405 and Allow", async () => {
-  for (const method of ["GET", "PUT", "DELETE", "OPTIONS"]) {
+  for (const method of ["PUT", "PATCH", "DELETE", "OPTIONS"]) {
     const response = await call(new Request("http://localhost/test", { method }));
     assert.equal(response.status, 405);
-    assert.equal(response.headers.get("allow"), "HEAD, POST");
+    assert.equal(response.headers.get("allow"), "GET, HEAD, POST");
   }
 });
 test("missing key, invalid site configuration and unset flag fail closed", async () => {

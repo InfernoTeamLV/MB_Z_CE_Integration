@@ -15,7 +15,7 @@ export function respond(status, message = "") {
     status,
     headers: {
       ...RESPONSE_HEADERS,
-      ...(status === 405 ? { Allow: "HEAD, POST" } : {}),
+      ...(status === 405 ? { Allow: "GET, HEAD, POST" } : {}),
       ...(status === 503 ? { "Retry-After": "900" } : {})
     }
   });
@@ -135,7 +135,9 @@ export async function handleMindbodyWebhook(
   request,
   { env = {}, getOutbox, logger = console } = {}
 ) {
-  if (request.method === "HEAD") return respond(200);
+  // Netlify may deliver HEAD verification as GET. Both are empty health checks.
+  // Return before authentication, body parsing, storage access or forwarding.
+  if (request.method === "HEAD" || request.method === "GET") return respond(200);
   if (request.method !== "POST") return respond(405, "Method not allowed");
   const configuredSite = siteId(env.MINDBODY_SITE_ID);
   const key = env.MINDBODY_WEBHOOK_SIGNATURE_KEY;

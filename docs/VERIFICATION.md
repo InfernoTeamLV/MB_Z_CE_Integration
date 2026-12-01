@@ -17,7 +17,7 @@ Local verification on November 30, 2026, using Node 24.22.1 and npm 11.20.0.
   The installed Netlify packager selects NFT for modern v2 functions; the
   inherited legacy esbuild override was removed to use that supported default.
   Archive inspection found no .env, .git or local state files in the bundles.
-- Actual loopback HTTP requests against the mocked harness: HEAD 200, GET 405,
+- Original loopback HTTP requests before the HEAD compatibility update: HEAD 200, GET 405,
   unsigned POST 401, valid signed client.created POST 202, repeated POST 202,
   correctly signed wrong-site event 204. Exactly one mock sink delivery occurred.
 - A fresh process reopened the on-disk synthetic outbox and confirmed one
@@ -67,3 +67,14 @@ were checked for integrity across the move. Dependencies and local runtime state
 were preserved. All 37 relay tests and the source/default checks passed from the
 new application directory; the dependency audit reported zero vulnerabilities.
 TNT's Git diff was restored to its original local changes, without relay exclusions.
+
+## Hosted HEAD compatibility
+
+The initial draft deployment returned 405 to an independent HEAD request. Its
+Netlify request record identified the request as GET. The receiver now treats
+both GET and HEAD as empty, side-effect-free health checks returning 200. Event
+processing remains restricted to authenticated POST requests. Unsupported methods
+return 405 with Allow: GET, HEAD, POST. The regression tests exercise both health
+methods without credentials or database access, including the Netlify adapter.
+A new draft deployment is required; an existing immutable deploy URL retains the
+old behavior. Live forwarding remains disabled.

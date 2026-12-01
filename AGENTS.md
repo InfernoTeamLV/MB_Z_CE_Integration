@@ -6,8 +6,8 @@
   credentials into this repository.
 - Use Node 24 and npm ci with package-lock.json. Keep dependencies small. Verify
   official vendor documentation before changing signatures or integrations.
-- Keep authorization and validation on the backend. Accept HEAD and signed POST
-  requests only. Never log payloads, contacts, webhook URLs, secrets or raw errors.
+- Keep authorization and validation on the backend. Accept empty GET/HEAD health
+  checks and signed POST event requests. Never log payloads, contacts, webhook URLs, secrets or raw errors.
 - Keep WEBHOOK_FORWARDING_ENABLED=false by default and disable forwarding in
   nonproduction Netlify contexts. Never create/activate Mindbody subscriptions,
   publish a Zap, enable live forwarding or deploy to production without approval.

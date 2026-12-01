@@ -23,7 +23,7 @@ across instances and deploys. A changed approved payload under the same ID retur
 
 | Path                                      | Purpose                                                            |
 | ----------------------------------------- | ------------------------------------------------------------------ |
-| `netlify/functions/mindbody-webhook.mjs`  | Public HEAD / POST receiver                                        |
+| `netlify/functions/mindbody-webhook.mjs`  | Public GET/HEAD health checks and POST receiver                    |
 | `src/relay.mjs`                           | Authentication, validation, approved fields and durable acceptance |
 | `src/outbox.mjs`                          | Parameterized SQL, unique insertion, atomic worker claims          |
 | `src/dispatcher.mjs`                      | Bounded delivery and retry policy                                  |
@@ -135,14 +135,18 @@ exposes the outbox. Logs contain fixed outcome codes and numeric HTTP statuses o
 
 ## Receiver responses
 
+Netlify may pass HEAD verification through its GET handling path. Both methods
+return an empty 200 health response without authentication, storage or forwarding.
+Only POST can process events and always requires a valid signature.
+
 | Response        | Meaning                                                          |
 | --------------- | ---------------------------------------------------------------- |
-| HEAD 200        | URL verification; does not prove database or downstream health   |
+| HEAD/GET 200    | URL verification; does not prove database or downstream health   |
 | POST 202        | Durably queued, or an identical already-known event              |
 | POST 204        | Other event / site, or no usable contact channel                 |
 | 400 / 413 / 422 | Invalid JSON or UTF-8 / too large / invalid schema or fields     |
 | 401             | Missing or invalid signature                                     |
-| 405             | Unsupported method; Allow is HEAD, POST                          |
+| 405             | Unsupported method; Allow is GET, HEAD, POST                     |
 | 409             | Same message ID reused with different approved data              |
 | 503             | Disabled forwarding, missing configuration or failed persistence |
 

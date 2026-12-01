@@ -10,7 +10,7 @@ change production configuration or contact the real Catch Hook.
    uses a persistent local PGlite database and substitutes all Zapier delivery.
 3. Configure requests to `http://127.0.0.1:8889/.netlify/functions/mindbody-webhook`
    with Auth set to **No Auth**.
-4. HEAD, no body: expect **200**. GET: expect **405**.
+4. HEAD and GET, no body: expect **200** with an empty response.
 5. POST with Content-Type `application/json` and `samples/client-created.json`
    as the raw body, without a signature: expect **401**.
 6. Make a local environment file with `Copy-Item .env.example .env` only if one
@@ -42,7 +42,7 @@ as replayable credentials and never paste them into logs or tickets.
 Run `npm run dev` (offline, port 8888), then in a second terminal run
 `npm run db:migrate:local`. Use the same endpoint path with port 8888.
 
-With .env.example's synthetic settings: HEAD → 200, unsigned POST → 401,
+With .env.example's synthetic settings: HEAD and GET → 200, unsigned POST → 401,
 valid signed relevant POST → **503 Forwarding disabled**. No event is queued or
 forwarded. Netlify development contexts always disable forwarding in the adapter.
 
