@@ -78,3 +78,24 @@ return 405 with Allow: GET, HEAD, POST. The regression tests exercise both healt
 methods without credentials or database access, including the Netlify adapter.
 A new draft deployment is required; an existing immutable deploy URL retains the
 old behavior. Live forwarding remains disabled.
+
+## December 1, 2026 security recheck
+
+The initial verification above predates hosted setup; see [project status](../PROJECT_STATUS.md)
+for the current deployment and walkthrough checkpoints.
+
+A fresh audit reported new development-tool advisories. Scoped npm overrides now
+use minimatch 11.0.10, glob 14.0.7 and tar 8.0.5 on Node 24. The runtime dependencies
+and Netlify CLI version are unchanged. All 37 relay tests pass and the full audit
+reports zero vulnerabilities. No forced audit fix was used.
+
+The affected ranges and fixed releases are documented in the upstream advisories:
+[minimatch](https://github.com/advisories/GHSA-cf2h-pxjq-68xw),
+[glob](https://github.com/advisories/GHSA-qxr8-q827-836c) and
+[tar](https://github.com/advisories/GHSA-25mm-r35j-6hgm).
+
+Direct Netlify packaging verified all three functions as Node 24, runtime API v2,
+with the expected dispatcher and maintenance schedules. The local CLI packaging
+command stalled before completing; GitHub CI will exercise the CLI command again.
+Remove these overrides once upstream dependencies select fixed versions and the
+Node 24 checks, packaging and audit pass without them.
