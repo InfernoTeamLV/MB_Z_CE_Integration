@@ -8,10 +8,12 @@ repository / Netlify owner approves production deploys and configuration changes
 the integration operator monitors Mindbody deliveries, the outbox, Zap task history
 and Coach Engine outcomes. Assign those people before launch.
 
-This task prepares code only. No site, hosted database, Mindbody subscription or Zap
-was created, changed, activated or published. Keep forwarding false throughout
-preview review. Importing / deploying a Database-enabled project can provision a
-billable database; obtain hosting approval before doing that step.
+Current walkthrough results and deployment identifiers are recorded in
+[project status](../PROJECT_STATUS.md). The initial main baseline is published with
+forwarding disabled; the feature relay has passed preview verification and awaits
+production-release approval. Keep forwarding false throughout release setup.
+Importing / deploying a Database-enabled project can provision a billable database;
+obtain hosting approval before creating additional infrastructure.
 
 The formerly empty GitHub repository is bootstrapped with the imported generated
 starter as the main-branch review base (its commit skips CI / Netlify builds).

@@ -99,3 +99,19 @@ with the expected dispatcher and maintenance schedules. The local CLI packaging
 command stalled before completing; GitHub CI will exercise the CLI command again.
 Remove these overrides once upstream dependencies select fixed versions and the
 Node 24 checks, packaging and audit pass without them.
+
+## December 1, 2026 hosted and CRM checkpoints
+
+The feature Deploy Preview applied the outbox migration and exposes all three
+Node 24 functions with the expected schedules. The user confirmed that
+`public.relay_events` exists. Synthetic preview checks returned HEAD 200, unsigned
+POST 401 and signed POST 503 with `Forwarding disabled`.
+
+The user reported a successful, manually initiated Zapier action test on the
+synthetic email-matched contact: one Customer remained, both `mindbody` and
+`mindbody lead` tags were present, and outbound DND stayed enabled. This verifies
+that observed update case, not the complete scheduled Mindbody-to-CRM pipeline.
+New-contact creation and missing-email cases remain pending.
+
+Mindbody Site ID 21712 was supplied by the user. The user reported GET subscriptions
+returned 200 with no subscriptions; the subscription POST is prepared but unsent.
