@@ -1,151 +1,182 @@
 # Mindbody → Netlify → Zapier → Coach Engine
 
-A ready-to-open VS Code project for the Inferno Hot Pilates `client.created` integration.
-
-**Current state:** deployable, tested receiver. **Forwarding is OFF by default.** No credentials are included.
+Independent relay for Inferno Hot Pilates. **Live forwarding is disabled by default.**
+Open this repository's root as its own VS Code project. It is a standalone
+application stored alongside the TNT application, outside TNT's repository:
 
 ```text
-Mindbody (client.created)
-     |
-     | POST + X-Mindbody-Signature
-     v
-Netlify Function
-     | checks HMAC, event, site ID, launch switch
-     v
-Zapier Catch Hook
-     v
-LeadConnector — Add/Update Contact
-     v
-Coach Engine Contacts
+ChatGPT/
+  inferno-tnt-app/
+  mindbody-coachengine-relay/
 ```
 
-## Quick start in VS Code (Windows PowerShell)
+Each application owns its Git history, dependencies, environment and deployment.
 
-1. Unzip and open `mindbody-coachengine-relay` in VS Code.
-2. Open Terminal → New Terminal.
-3. Verify Node.js `22.13+`: `node --version`.
-4. Run `npm install` (installs the Netlify CLI as a development dependency).
-5. Run `Copy-Item .env.example .env` (for local-only testing).
-6. Run `npm test` — all tests should pass without hitting Mindbody or Zapier.
-7. Run `npm run dev` — if prompted, sign in and link/create the Netlify project.
-8. Open Insomnia and test `http://localhost:8888/.netlify/functions/mindbody-webhook` with method `HEAD`. Expect `200`.
+## Architecture and files
 
-For exact Insomnia instructions, see [insomnia/TESTING.md](insomnia/TESTING.md).
+The receiver verifies Mindbody's raw-body HMAC-SHA256 signature, accepts only
+`client.created` for `MINDBODY_SITE_ID`, and inserts an approved contact payload into
+a durable PostgreSQL outbox. It returns **202 only after persistence**. An atomic
+unique key derived from Site ID and `messageId` deduplicates repeated deliveries
+across instances and deploys. A changed approved payload under the same ID returns
+409 instead of overwriting it.
 
-## Deploy with GitHub + Netlify
+| Path                                      | Purpose                                                            |
+| ----------------------------------------- | ------------------------------------------------------------------ |
+| `netlify/functions/mindbody-webhook.mjs`  | Public GET/HEAD health checks and POST receiver                    |
+| `src/relay.mjs`                           | Authentication, validation, approved fields and durable acceptance |
+| `src/outbox.mjs`                          | Parameterized SQL, unique insertion, atomic worker claims          |
+| `src/dispatcher.mjs`                      | Bounded delivery and retry policy                                  |
+| `src/runtime.mjs`                         | Environment access and lazy, bounded PostgreSQL pool               |
+| `netlify/functions/dispatch-mindbody.mjs` | Production schedule, every minute UTC                              |
+| `netlify/functions/maintain-mindbody.mjs` | Daily cleanup at 10:00 UTC, including while paused                 |
+| `netlify/database/migrations/`            | Automatically applied hosted schema migration                      |
+| `tests/`                                  | Synthetic receiver, SQL and delivery failure tests                 |
+| `scripts/synthetic-server.mjs`            | Loopback-only Insomnia harness with a mocked destination           |
+| `insomnia/TESTING.md`                     | Exact safe request instructions                                    |
+| `docs/DEPLOYMENT.md`                      | Netlify configuration, operations and recovery                     |
+| `docs/INSPECTION.md`                      | Source discovery, conflicts and project boundaries                 |
 
-1. Create a **private** GitHub repository, e.g. `mindbody-coachengine-relay`.
-2. Commit the project files — **never commit `.env`**.
-3. In the Netlify dashboard, choose **Add new project → Import existing project → GitHub** and select the repository.
-4. Netlify reads `netlify.toml`. Publish directory: `public`; Functions: `netlify/functions`; build command not needed.
-5. Deploy and inspect **Logs & Metrics → Functions** (menu wording may vary).
-6. Test `HEAD https://YOUR-SITE.netlify.app/.netlify/functions/mindbody-webhook`. Expect `200`.
+No Mindbody REST API key is needed to receive signed webhooks. The signing key is
+Mindbody's subscription `messageSignatureKey`, used as the exact UTF-8 string;
+it is not Base64-decoded. The header is `sha256=` followed by the Base64 HMAC of the
+exact request bytes. Verification uses a constant-time comparison.
 
-Netlify Functions use Node's Web `Request` and `Response`. The function is intentionally independent of your existing marketing website.
+## Local commands
 
-## Configure variables in Netlify
+Use **Node 24 and npm 11+**; `.nvmrc` and `engines` declare this requirement.
+The machine's default runtime may differ; select Node 24 for this project's terminal.
+From this relay directory, with Node 24 selected in your terminal:
 
-Project configuration → Environment variables. Add the following and make sure they're available to **Functions**.
-
-| Name | Meaning | When to add |
-| --- | --- | --- |
-| `MINDBODY_SITE_ID` | Actual Inferno Mindbody Site ID | Before live testing |
-| `MINDBODY_WEBHOOK_SIGNATURE_KEY` | The **messageSignatureKey** returned when creating the Mindbody subscription | After creating pending subscription |
-| `ZAPIER_CATCH_HOOK_URL` | Existing Zapier Catch Hook URL | Before forwarding |
-| `FORWARD_TO_ZAPIER` | `false` until ready; `true` enables forwarding | Keep `false` until signoff |
-
-Never put secrets in your source code, GitHub, or a Zapier message. Redeploy Netlify after updating site environment variables.
-
-The signing key is **NOT your Mindbody API key**. Mindbody generates it with the webhook subscription, and only the subscription creation response exposes the key.
-
-## Mindbody subscription (Insomnia; after HEAD test)
-
-**This part is NOT executed by this project automatically.**
-
-**1. Create a pending subscription**
-
-- Method: `POST`
-- URL: `https://mb-api.mindbodyonline.com/push/api/v1/subscriptions`
-- Headers: `API-Key: {{ api_key }}`, `Content-Type: application/json`, `User-Agent: CoachEngineIntegration/1.0`
-- Body (JSON):
-
-```json
-{
-  "eventIds": ["client.created"],
-  "eventSchemaVersion": 1,
-  "referenceId": "inferno-coachengine-client-sync",
-  "webhookUrl": "https://YOUR-SITE.netlify.app/.netlify/functions/mindbody-webhook"
-}
+```powershell
+npm ci --ignore-scripts
+npm run check
+npm run security:check
+Copy-Item .env.example .env
+npm run dev
 ```
 
-Mindbody validates your URL with `HEAD`; the result should be `PendingActivation` and include `subscriptionId` and `messageSignatureKey`.
+`npm run dev` uses Netlify Dev **offline** on port 8888. In a second terminal,
+`npm run db:migrate:local` applies migrations to its local database only. Netlify
+Dev forwarding stays disabled even if a local variable is accidentally true.
 
-**2. Save the secret immediately**
+For a full signed enqueue / deduplication / mocked-delivery test in Insomnia,
+run `npm run dev:synthetic` on port 8889. This harness does not read `.env`, link a
+Netlify account or make external deliveries. It stores its synthetic outbox in
+ignored `.local/synthetic-db`, so deduplication survives restarts. Use example.com
+contacts and the documented fake key only.
 
-Save `messageSignatureKey` to Netlify's `MINDBODY_WEBHOOK_SIGNATURE_KEY` variable; store the subscription ID in your private operations notes (not in this repository). **It cannot be retrieved again through normal subscription read endpoints.** Redeploy.
+If using this computer's bundled Node 24 without changing its system default:
 
-**3. Complete safe tests**
-
-- HEAD → `200`
-- GET → `405`
-- Unsigned POST → `401` (once secret & site ID are configured)
-- Signed synthetic POST with forwarding disabled → `503` (intentional)
-- Verify your Zapier test contact routing; turn off unwanted CRM notifications.
-- Set `FORWARD_TO_ZAPIER=true`, redeploy, send one signed synthetic test event, verify it in Zapier & Coach Engine.
-
-**4. Activate only when ready**
-
-- Method: `PATCH`
-- URL: `https://mb-api.mindbodyonline.com/push/api/v1/subscriptions/YOUR_SUBSCRIPTION_ID`
-- Same Mindbody headers as above.
-- JSON body:
-
-```json
-{
-  "status": "Active"
-}
+```powershell
+$relayNode = 'C:\Users\jaqwa\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe'
+$relayNpm = 'C:\nvm4w\nodejs\node_modules\npm\bin\npm-cli.js'
+$env:Path = (Split-Path $relayNode) + ';' + $env:Path
+& $relayNode $relayNpm ci --ignore-scripts
+& $relayNode $relayNpm run check
+& $relayNode scripts/synthetic-server.mjs
 ```
 
-- Confirm the response status is `Active`. Publish your Zap and ensure that all mappings use dynamic fields.
+## Environment variables
 
-## What the function does
+Set secrets in Netlify's environment settings with **Functions** scope. Redeploy
+after changes. Keep credentials out of `netlify.toml`, browser variables and Git.
 
-- `HEAD` returns `200` for Mindbody endpoint verification.
-- Rejects unsupported methods and missing configuration.
-- Verifies Mindbody's `X-Mindbody-Signature` with HMAC-SHA256 over the **raw body** using the **exact UTF-8 signing key string**.
-- Filters for `client.created` on the configured site only.
-- Forwards only `messageId`, `eventId`, `eventSchemaVersion`, `eventData.{siteId,clientId,firstName,lastName,email,mobilePhone}`, and `source`.
-- Skips events with neither email nor mobile phone. Review this decision before launch if you need to synchronize every client.
-- Never logs email, phone, full payload, webhook URL, or signing key.
-- Returns `502` on Zapier delivery failure, allowing Mindbody to retry.
+| Variable                         | Value                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| `MINDBODY_SITE_ID`               | Exact numeric studio ID; negative sandbox IDs are supported              |
+| `MINDBODY_WEBHOOK_SIGNATURE_KEY` | Subscription `messageSignatureKey`; never the API key                    |
+| `ZAPIER_CATCH_HOOK_URL`          | Existing HTTPS `hooks.zapier.com/hooks/catch/.../.../` URL               |
+| `WEBHOOK_FORWARDING_ENABLED`     | Keep `false`; only the exact string `true` enables production forwarding |
 
-## Production-readiness / limitations
+Netlify Database supplies `NETLIFY_DB_URL` automatically. It is a privileged secret,
+not an additional value to copy into source or a browser bundle. `@netlify/database`
+resolves the correct local / preview / production connection. This deployment
+requires a Netlify Credit-based plan with Database support; database and scheduled
+compute consume credits. No database was provisioned as part of local implementation.
 
-This is a **secure, deployable starter**, not a fully resilient event processing pipeline. Mindbody explicitly warns that webhooks can be duplicated or delivered out of order; it retries non-2xx responses, but only for a limited period. This function forwards synchronously and does **not** use a durable queue or persistent message-ID de-duplication. A `204` from this relay does not guarantee that the downstream CRM action completed — only that Zapier accepted the POST.
+The old `FORWARD_TO_ZAPIER` flag has been removed and cannot enable forwarding.
+Preview and development Netlify contexts forcibly disable forwarding in code.
+An accidentally true preview variable cannot send to Zapier.
 
-Before relying on it for business-critical automation:
+## Contact mapping and delivery
 
-1. Confirm LeadConnector's Add/Update behavior and map a stable Mindbody ID as a custom field if possible. Don't depend on names alone.
-2. Review contact deduplication, opt-in/consent, and automation triggers. Do **not** send marketing messages just because a contact was created.
-3. Add a durable queue and idempotency store keyed on `messageId` for stronger delivery guarantees (e.g., queue + database). A simple in-memory Set inside a Netlify Function does not work across instances.
-4. Plan periodic reconciliation of Mindbody clients with the CRM; webhooks are not a historical backfill and can be missed during downtime.
-5. Monitor Netlify function logs, Zapier task history, and Mindbody subscription status.
+The payload preserves the generated relay's existing Zap field structure:
+`messageId`, `eventId`, `eventSchemaVersion`, `source`, and
+`eventData.{siteId,clientId,firstName,lastName,email,mobilePhone}`.
+Only those fields are stored and forwarded. No birthday, address, health data,
+credentials, consent assumptions or extra Mindbody fields are forwarded.
+Clients without both an email and mobile phone are ignored; clients with either
+channel can be accepted. Email and phone shape validation rejects malformed input.
 
-## Troubleshooting quick reference
+Workers atomically claim at most three events per minute (about 180/hour without
+failures). They POST with a four-second timeout and never follow redirects.
+Explicit non-2xx responses retry with backoff of 1, 2, 4, 8, then at most 15 minutes,
+up to eight total attempts. Configuration changes affect queued deliveries too;
+review a destination or Site ID change before enabling the worker.
 
-| HTTP | Likely cause |
-| --- | --- |
-| `200` on `HEAD` | URL is ready for subscription validation |
-| `405` on `GET` | Correct: only HEAD and POST are allowed |
-| `503` on `POST` | Missing config or `FORWARD_TO_ZAPIER=false` |
-| `401` on `POST` | Missing/wrong signature or signing key |
-| `204` on `POST` | Matching event forwarded successfully **or** irrelevant event skipped; inspect Zapier sample and logs |
-| `422` on `POST` | Matching event missing required schema / client ID |
-| `502` on `POST` | Zapier rejected request or network delivery failed |
+Timeouts, network errors and abandoned sends enter `needs_review` because Zapier
+may already have accepted the request. A send whose completion cannot be persisted
+also remains blocked for review. This deliberately trades automatic recovery for
+preventing blind duplicate POSTs. See the recovery runbook before replaying.
 
-## References
+An `Idempotency-Key` header is included for correlation, and `messageId` remains in
+the payload. **Zapier Catch Hook does not provide a documented exactly-once
+contract for that header.** A 2xx acceptance does not prove that LeadConnector
+completed its action. Review the existing Add/Update Contact mapping and stable
+Mindbody identity before launch. This code cannot guarantee exactly-once CRM
+side effects after a downstream partial failure or an operator replay.
 
-- [Mindbody Webhooks API](https://developers.mindbodyonline.com/WebhooksDocumentation)
+Delivered contact payloads are removed immediately. Undelivered / review payloads
+are removed after seven days at the next maintenance run (daily even while paused).
+Database backups and Netlify retention are separate platform policies. Opaque event
+keys, payload digests and status metadata remain for deduplication. No HTTP API
+exposes the outbox. Logs contain fixed outcome codes and numeric HTTP statuses only.
+
+## Receiver responses
+
+Netlify may pass HEAD verification through its GET handling path. Both methods
+return an empty 200 health response without authentication, storage or forwarding.
+Only POST can process events and always requires a valid signature.
+
+| Response        | Meaning                                                          |
+| --------------- | ---------------------------------------------------------------- |
+| HEAD/GET 200    | URL verification; does not prove database or downstream health   |
+| POST 202        | Durably queued, or an identical already-known event              |
+| POST 204        | Other event / site, or no usable contact channel                 |
+| 400 / 413 / 422 | Invalid JSON or UTF-8 / too large / invalid schema or fields     |
+| 401             | Missing or invalid signature                                     |
+| 405             | Unsupported method; Allow is GET, HEAD, POST                     |
+| 409             | Same message ID reused with different approved data              |
+| 503             | Disabled forwarding, missing configuration or failed persistence |
+
+Disabled signed events return 503 without being stored or acknowledged as delivered.
+Mindbody retries non-2xx deliveries every 15 minutes for up to three hours, so this
+switch is not a backlog mechanism. Keep the subscription inactive during setup.
+A 202 transfers retry responsibility to the persisted outbox.
+
+## Verification and deployment
+
+`npm run check` checks formatting, source syntax, safe deployment defaults, and the
+synthetic tests against a real PostgreSQL-compatible PGlite engine. Tests substitute
+all HTTP delivery; they do not load `.env` or send any real contact information.
+Tests exercise concurrent calls, but PGlite is single-process; this is not a
+multi-instance production load test. `npm run security:check` scans source secret
+patterns and checks dependency advisories. The scanner is a focused guard rather
+than a complete secret-detection service.
+
+Netlify function source is outside the static publish directory. Static headers in
+`netlify.toml` apply only to CDN responses; the receiver sets its own security and
+no-store response headers. There is no SPA rewrite and no frontend JavaScript.
+
+Use [the deployment guide](docs/DEPLOYMENT.md) for preview preparation. Production
+deployment, hosted environment changes, live subscriptions, publishing the Zap and
+enabling forwarding require explicit later approval. Nothing here performs them.
+
+## Official documentation
+
+- [Mindbody Webhooks API, signing and retry contract](https://developers.mindbodyonline.com/WebhooksDocumentation)
 - [Netlify Functions](https://docs.netlify.com/build/functions/get-started/)
-- [Netlify Environment Variables](https://docs.netlify.com/build/functions/environment-variables/)
-- [Netlify CLI local development](https://docs.netlify.com/api-and-cli-guides/cli-guides/local-development/)
+- [Netlify Database](https://docs.netlify.com/build/data-and-storage/netlify-database/)
+- [Netlify environment variables for functions](https://docs.netlify.com/build/functions/environment-variables/)
+- [PostgreSQL row locking](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE)

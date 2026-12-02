@@ -13,5 +13,7 @@ const signature = createHmac("sha256", Buffer.from(key, "utf8"))
   .update(rawBody)
   .digest("base64");
 console.log(`X-Mindbody-Signature: sha256=${signature}`);
-console.log("Important: paste the sample into Insomnia Body > Raw without reformatting it.");
+console.log(
+  "Important: paste the sample into Insomnia Body > Raw without reformatting it."
+);
 console.log("If you modify even one space/newline, regenerate the signature.");

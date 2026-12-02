@@ -1,53 +1,60 @@
-# Test the Netlify receiver in Insomnia
+# Safe Insomnia endpoint tests
 
-These are tests for **Netlify**, not the existing Mindbody REST API or direct Zapier Catch Hook.
+Use synthetic contacts only. These tests do not activate Mindbody, publish a Zap,
+change production configuration or contact the real Catch Hook.
 
-## 1 — HEAD test (works without configuration)
+## Full local flow with a mocked destination
 
-- Method: `HEAD`
-- URL: `https://YOUR-NETLIFY-PROJECT.netlify.app/.netlify/functions/mindbody-webhook`
-- Body: None
-- Auth: No Auth
-- Expected: `200 OK`
+1. From the relay directory with Node 24, run `npm ci --ignore-scripts`.
+2. Run `npm run dev:synthetic` and leave it running. It binds to 127.0.0.1:8889,
+   uses a persistent local PGlite database and substitutes all Zapier delivery.
+3. Configure requests to `http://127.0.0.1:8889/.netlify/functions/mindbody-webhook`
+   with Auth set to **No Auth**.
+4. HEAD and GET, no body: expect **200** with an empty response.
+5. POST with Content-Type `application/json` and `samples/client-created.json`
+   as the raw body, without a signature: expect **401**.
+6. Make a local environment file with `Copy-Item .env.example .env` only if one
+   does not already exist. Keep the fake Site ID 12345 and key
+   `local-testing-key-replace-me`. Do not change any real secret to run this test.
+7. Run `npm run sign:sample`. Copy the printed `sha256=...` value to Insomnia's
+   `X-Mindbody-Signature` header. Use the exact bytes of the sample file, including
+   its trailing newline. Prefer selecting the file as the body if your Insomnia
+   version supports it; do not let the editor reformat it.
+8. Send the signed POST: expect **202 Accepted**. The terminal reports a synthetic
+   sink acceptance within two seconds. No external HTTP request is made.
+9. Send the identical request again: expect **202**, with no second sink acceptance.
+   Restart the harness and repeat: the event remains deduplicated.
+10. To repeat a new delivery, change `messageId` to a new synthetic ID, save a local
+    sample under ignored `.local/`, and sign that exact file:
+    `npm run sign:sample -- .local/another-client.json`.
+11. Change `eventData.siteId` to 99999 and regenerate its signature: expect **204**.
+12. Change only a byte of a correctly signed body without regenerating the
+    signature: expect **401**. Sign invalid JSON: expect **400**. Reuse the same
+    messageId with changed approved contact data and a new valid signature: **409**.
 
-If running locally with `npm run dev`, use:
+The harness always uses its documented fake key and ignores `.env` and real Netlify
+configuration. The signer reads `.env`; keep its local key equal to the fake harness
+key. A test signature is not a signing key, but treat signatures over real payloads
+as replayable credentials and never paste them into logs or tickets.
 
-`http://localhost:8888/.netlify/functions/mindbody-webhook`
+## Real Netlify Dev, forwarding disabled
 
-## 2 — GET test
+Run `npm run dev` (offline, port 8888), then in a second terminal run
+`npm run db:migrate:local`. Use the same endpoint path with port 8888.
 
-- Method: `GET`
-- Same URL
-- Expected: `405 Method Not Allowed`
+With .env.example's synthetic settings: HEAD and GET → 200, unsigned POST → 401,
+valid signed relevant POST → **503 Forwarding disabled**. No event is queued or
+forwarded. Netlify development contexts always disable forwarding in the adapter.
 
-## 3 — Unsigned POST test
+## Deployed preview, forwarding disabled
 
-- Method: `POST`
-- Header Name: `Content-Type`
-- Header Value: `application/json`
-- Body: `Raw` → paste contents of `samples/client-created.json`
-- Expected: `401 Invalid signature` **once the signing-key and site-ID environment variables exist**.
-- If the variables aren't configured yet, expected: `503` (safe fail-closed behavior).
+After a preview is separately approved and deployed, use
+`https://YOUR-PREVIEW.netlify.app/.netlify/functions/mindbody-webhook`.
+HEAD must return 200. With no signing configuration, POST returns 503. With
+synthetic key / site variables in the Functions scope, unsigned POST returns 401
+and signed relevant POST returns 503. Preview forwarding is forcibly disabled.
+Do not enter a real Catch Hook or signing secret for these preview tests.
 
-## 4 — Valid signed POST while forwarding is OFF
-
-1. Set up local `.env` using `.env.example` and retain fake test key / matching site ID 12345.
-2. Run `npm run sign:sample` in the VS Code terminal.
-3. In Insomnia, set Body → **Raw**, then paste the **exact contents** of `samples/client-created.json`.
-4. Add `Content-Type = application/json`.
-5. Add `X-Mindbody-Signature = sha256=...` using the signature printed by the script.
-6. Use your *local* Netlify Dev URL.
-7. Click Send. Expected: **503 Forwarding disabled**.
-
-**Important:** The signature covers the exact request bytes, including spaces and trailing line breaks. If Insomnia reformats the body, the signature will be invalid. Regenerate the signature for the exact body being sent.
-
-## 5 — Valid signed POST with test forwarding enabled
-
-Only after confirming Zapier's contact action points to the correct test CRM sub-account, and no automatic messages will fire:
-
-- Set `ZAPIER_CATCH_HOOK_URL` to your private Catch Hook URL.
-- Set `FORWARD_TO_ZAPIER=true` locally. Restart Netlify Dev.
-- Resend the signed test payload with an email you control (update/sign again).
-- Expected: `204 No Content`; verify the sample appeared in Zapier.
-
-**Do not use real client data in tests.** Do not enable a real Mindbody subscription until the CRM mapping and downstream workflows are reviewed.
+The automated suite (`npm test`) verifies successful approved-field delivery,
+persistent deduplication, storage failures, retry backoff and limits, unexpected
+responses, and uncertain delivery recovery without any production automation.

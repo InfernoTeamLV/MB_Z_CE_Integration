@@ -1,1 +1,14 @@
-{"messageId":"synthetic-test-message-001","eventId":"client.created","eventSchemaVersion":1,"eventInstanceOriginationDateTime":"2026-11-27T18:00:00Z","eventData":{"siteId":12345,"clientId":"TEST001","firstName":"Test","lastName":"Client","email":"test-client@example.com","mobilePhone":null}}
+{
+  "messageId": "synthetic-test-message-001",
+  "eventId": "client.created",
+  "eventSchemaVersion": 1,
+  "eventInstanceOriginationDateTime": "2026-11-27T18:00:00Z",
+  "eventData": {
+    "siteId": 12345,
+    "clientId": "TEST001",
+    "firstName": "Test",
+    "lastName": "Client",
+    "email": "test-client@example.com",
+    "mobilePhone": null
+  }
+}
