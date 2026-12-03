@@ -10,16 +10,16 @@ Create or match a studio client profile only. The existing **Inferno Liability
 waiver** automation and **ihp waiver lead** tag remain in place. The approved
 mapping uses the same provided phone number for HomePhone and MobilePhone.
 
-| Guided step                                                   | State                                  |
-| ------------------------------------------------------------- | -------------------------------------- |
-| 1. Confirm source form and profile-only result                | PASS                                   |
-| 2. Inspect required fields and resolve the source form gaps   | PASS                                   |
-| 3. Implement the isolated, disabled-by-default backend        | PASS (local implementation verified)   |
-| 4. Verify the local synthetic flow in Insomnia                | PASS (user verified in Insomnia)       |
-| 5. Review GitHub changes and prepare a disabled deployment    | In progress: preview configuration 503 |
-| 6. Prepare the new draft source workflow and Zap              | Pending                                |
-| 7. Approve and verify a bounded synthetic end-to-end test     | Pending                                |
-| 8. Review operational readiness and approve production launch | Pending                                |
+| Guided step                                                   | State                                |
+| ------------------------------------------------------------- | ------------------------------------ |
+| 1. Confirm source form and profile-only result                | PASS                                 |
+| 2. Inspect required fields and resolve the source form gaps   | PASS                                 |
+| 3. Implement the isolated, disabled-by-default backend        | PASS (local implementation verified) |
+| 4. Verify the local synthetic flow in Insomnia                | PASS (user verified in Insomnia)     |
+| 5. Review GitHub changes and prepare a disabled deployment    | PASS (disabled preview verified)     |
+| 6. Prepare the new draft source workflow and Zap              | In progress: new draft Zap           |
+| 7. Approve and verify a bounded synthetic end-to-end test     | Pending                              |
+| 8. Review operational readiness and approve production launch | Pending                              |
 
 ## Verified source requirements
 
@@ -77,21 +77,29 @@ migrations and real vendor behavior remain pending.
 
 ## Preview checkpoint
 
-Step 5 is in progress. PR #2's checks passed, six functions deployed with Node 24,
-the preview HEAD returned 200, and both table-existence checks returned true.
-The preview creation switch and reverse forwarding switch are false.
+Step 5 PASS. Draft PR #2 remains unmerged. GitHub checks passed, all six functions
+deployed with Node 24, preview HEAD returned 200, and both intake_jobs and
+relay_events table-existence checks returned true. Both integration switches
+remain false.
 
-After the configuration redeploy, an unsigned POST returned **503 Intake receiver
-not configured**, rather than the required 401. Both the PR alias and exact
-deploy permalink reproduce it. Saved site/source IDs and scopes are correct;
-the cause at runtime is not yet confirmed. Configuration diagnostics report only
-allowlisted invalid variable names in admin logs. The public response remains
-generic, and secrets/request contents are never logged.
+An initial receiver configuration 503 was diagnosed as an invalid
+COACHENGINE_INTAKE_SECRET through field-name-only admin logging. The local file
+was verified as 64 hexadecimal characters with no whitespace. The user replaced
+the Deploy Previews secret value, redeployed, and confirmed:
 
-Current preview: **6b10db2f3b9a20ee332a225b**, database branch
-**codex/coachengine-mindbody-intake**. Keep the PR in draft and stop progression
-until the unsigned POST is 401 and an authorized valid preview POST returns
-503 Mindbody client creation disabled.
+- Unsigned POST: **401 Unauthorized**.
+- Authorized synthetic POST: **503 Mindbody client creation disabled**.
+
+The disabled guard blocks the authorized request before queueing or Mindbody API
+access. No real profile has been created by this intake.
+
+Verified preview: **6b10e3ebee87053b85c19d87**, database branch
+**codex/coachengine-mindbody-intake**. These checks cover source commit
+**4e8b0f6**. Keep PR #2 in draft.
+
+Step 6 begins with a separate draft Zap for Coach Engine -> Mindbody and a
+dedicated draft source workflow. Publishing, Catch Hook delivery tests and real
+Mindbody creation remain separate later checkpoints.
 
 ## Preserved reverse flow
 

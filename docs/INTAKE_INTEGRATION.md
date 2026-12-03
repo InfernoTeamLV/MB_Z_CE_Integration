@@ -29,9 +29,11 @@ The implementation is on **codex/coachengine-mindbody-intake** in
 [draft PR #2](https://github.com/InfernoTeamLV/MB_Z_CE_Integration/pull/2).
 The Git-backed preview deployed all six functions and applied the intake migration;
 the user verified both tables. It has not been merged or deployed to production.
-Step 5 is currently diagnosing a preview receiver configuration 503. No studio
-API calls have been made by implementation tests. The reverse flow remains
-preserved and disabled.
+Step 5 passed: preview HEAD 200, unsigned POST 401 and authorized synthetic
+POST 503 Mindbody client creation disabled. A secret-format configuration issue
+was corrected using a validated private local file. Step 6 prepares a new draft
+source workflow and Zap. No studio API calls have been made by these tests.
+The reverse flow remains preserved and disabled.
 
 ## Functions and storage
 

@@ -38,9 +38,10 @@ development dependency. Netlify Functions remain outside the static publish fold
 - The scheduled worker initially handles one job per minute. Verify peak volume before launch.
 - Live profiles, production deployments and automation publishing require approval.
 
-Both the intake implementation and its migration are local on the feature branch.
-The new receiver is not yet deployed. All implementation tests use synthetic data
-and mocked HTTP.
+The intake implementation and migration are in draft PR #2. The disabled Deploy
+Preview has passed its hosted checks; production deployment and real Mindbody
+creation remain pending. Automated implementation tests use synthetic data and
+mocked HTTP.
 
 ## Preserved reverse relay
 
