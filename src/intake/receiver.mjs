@@ -54,9 +54,9 @@ export async function handleCoachEngineIntake(
   const configurationIssues = receiverConfigurationIssues(env);
   if (configurationIssues.length) {
     // Only allowlisted variable names; never log env values or request contents.
-    logger.error("intake_receiver_not_configured", {
-      invalidFields: configurationIssues
-    });
+    logger.error(
+      "intake_receiver_not_configured invalidFields=" + configurationIssues.join(",")
+    );
     return reply(503, "Intake receiver not configured");
   }
   if (!authorized(request, env.COACHENGINE_INTAKE_SECRET)) {

@@ -117,9 +117,7 @@ test("intake configuration diagnostics name invalid settings without exposing th
     });
     assert.equal(response.status, 503);
     assert.equal(await response.text(), "Intake receiver not configured");
-    assert.deepEqual(errors, [
-      ["intake_receiver_not_configured", { invalidFields: [key] }]
-    ]);
+    assert.deepEqual(errors, [["intake_receiver_not_configured invalidFields=" + key]]);
   }
   const errors = [];
   assert.equal(
@@ -133,15 +131,9 @@ test("intake configuration diagnostics name invalid settings without exposing th
   );
   assert.deepEqual(errors, [
     [
-      "intake_receiver_not_configured",
-      {
-        invalidFields: [
-          "MINDBODY_SITE_ID",
-          "COACHENGINE_LOCATION_ID",
-          "COACHENGINE_INTAKE_FORM_ID",
-          "COACHENGINE_INTAKE_SECRET"
-        ]
-      }
+      "intake_receiver_not_configured invalidFields=" +
+        "MINDBODY_SITE_ID,COACHENGINE_LOCATION_ID," +
+        "COACHENGINE_INTAKE_FORM_ID,COACHENGINE_INTAKE_SECRET"
     ]
   ]);
 });
