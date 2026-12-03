@@ -9,11 +9,11 @@ async function checkDirectory(root) {
   for (const file of await readdir(root, { withFileTypes: true })) {
     const path = join(root, file.name);
     if (file.isDirectory()) await checkDirectory(path);
-    else if (file.isFile() && file.name.endsWith(".mjs"))
+    else if (file.isFile() && /\.(?:mjs|cjs)$/.test(file.name))
       execFileSync(process.execPath, ["--check", path]);
   }
 }
-for (const root of ["src", "scripts", "tests", "netlify/functions"])
+for (const root of ["src", "scripts", "tests", "netlify/functions", "zapier"])
   await checkDirectory(root);
 const config = await readFile("netlify.toml", "utf8");
 if (

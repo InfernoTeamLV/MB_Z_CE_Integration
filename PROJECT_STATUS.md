@@ -1,6 +1,6 @@
 # Integration status
 
-Updated December 2, 2026, America/Los_Angeles.
+Updated December 3, 2026, America/Los_Angeles.
 
 ## Active objective
 
@@ -10,16 +10,16 @@ Create or match a studio client profile only. The existing **Inferno Liability
 waiver** automation and **ihp waiver lead** tag remain in place. The approved
 mapping uses the same provided phone number for HomePhone and MobilePhone.
 
-| Guided step                                                   | State                                |
-| ------------------------------------------------------------- | ------------------------------------ |
-| 1. Confirm source form and profile-only result                | PASS                                 |
-| 2. Inspect required fields and resolve the source form gaps   | PASS                                 |
-| 3. Implement the isolated, disabled-by-default backend        | PASS (local implementation verified) |
-| 4. Verify the local synthetic flow in Insomnia                | PASS (user verified in Insomnia)     |
-| 5. Review GitHub changes and prepare a disabled deployment    | PASS (disabled preview verified)     |
-| 6. Prepare the new draft source workflow and Zap              | In progress: new draft Zap           |
-| 7. Approve and verify a bounded synthetic end-to-end test     | Pending                              |
-| 8. Review operational readiness and approve production launch | Pending                              |
+| Guided step                                                    | State                                |
+| -------------------------------------------------------------- | ------------------------------------ |
+| 1. Confirm source form and profile-only result                 | PASS                                 |
+| 2. Inspect required fields and resolve the source form gaps    | PASS                                 |
+| 3. Implement the isolated, disabled-by-default backend         | PASS (local implementation verified) |
+| 4. Verify the local synthetic flow in Insomnia                 | PASS (user verified in Insomnia)     |
+| 5. Review GitHub changes and prepare a disabled deployment     | PASS (disabled preview verified)     |
+| 6. Integrate the existing workflow with a helper and draft Zap | In progress: helper preparation      |
+| 7. Approve and verify a bounded synthetic end-to-end test      | Pending                              |
+| 8. Review operational readiness and approve production launch  | Pending                              |
 
 ## Verified source requirements
 
@@ -56,7 +56,7 @@ See [the intake guide](docs/INTAKE_INTEGRATION.md) for security, limits and reco
 ## Local verification
 
 - Node 24: npm run check passed, including formatting, syntax/default checks and
-  all 71 tests (37 existing, 34 new), including secret-safe configuration diagnostics.
+  all 78 tests (37 reverse-relay, 34 intake, 7 Zapier conversion), including secret-safe diagnostics.
 - npm run security:check passed; npm audit reported zero vulnerabilities.
 - All six Netlify functions packaged for nodejs24.x with the expected schedules.
   Bundle inspection found no private environment or Netlify state files.
@@ -97,9 +97,46 @@ Verified preview: **6b10e3ebee87053b85c19d87**, database branch
 **codex/coachengine-mindbody-intake**. These checks cover source commit
 **4e8b0f6**. Keep PR #2 in draft.
 
-Step 6 begins with a separate draft Zap for Coach Engine -> Mindbody and a
-dedicated draft source workflow. Publishing, Catch Hook delivery tests and real
-Mindbody creation remain separate later checkpoints.
+Step 6 is in progress. The user created a new draft Zap named
+**IHP | Coach Engine to Mindbody | Intake**, with Catch Hook URL visible.
+The established **Inferno Liability waiver** workflow is the source; preserve its
+existing actions and message contents.
+
+Verified existing order: Form Submitted (New client intake) -> add ihp waiver lead
+-> assign user -> New Studio Client bell notification -> wait one minute ->
+welcome SMS -> wait 90 minutes -> experience/review SMS.
+
+The user explicitly chose to apply the existing **first class done** tag
+immediately on waiver submission. Add it alongside the existing initial tag;
+this is the user's waiver-submission rule, not a verified attendance signal.
+Tags stay in Coach Engine and are outside the Mindbody intake JSON contract.
+
+Plan one native **Add to Workflow** handoff after the bell notification and
+before the first wait. It will enroll a small helper that sends the curated
+Custom Webhook to the new Catch Hook. The helper needs no Form Submitted trigger.
+Keeping external webhook retries in the helper protects the existing SMS path.
+Validate the handoff and failure behavior before approved publication.
+
+The user confirmed **IHP | Mindbody Profile Sync | Helper** is saved as Draft.
+Its **Send intake to Zapier** Custom Webhook and curated Raw Body persist after
+reopening. It has no form trigger and has not been linked to the live workflow.
+The actual source identifiers and account-specific body template are in ignored
+.local files; the public form's emergency-contact merge keys were verified
+without submitting the form.
+
+A paste-ready Code by Zapier conversion step and seven synthetic tests have
+been prepared locally. It handles English-month/US/ISO dates without timezone
+shifts, validates international phone formats and serializes approved fields
+with JSON.stringify. Local phone numbers without a country prefix are rejected;
+that form-entry requirement must be reconciled before launch.
+
+Next checkpoint: capture one controlled synthetic record in the new draft
+Catch Hook after the scoped test approval. The request body is prepared as
+.local/zapier-intake-synthetic.json and was converted/validated locally.
+No Catch Hook request, contact creation or publishing was performed here.
+Direct Catch Hook testing will not prove the real helper's merge substitution
+or JSON escaping; those remain separate controlled checks. No changes to the
+live waiver workflow have been made by the assistant.
 
 ## Preserved reverse flow
 

@@ -8,16 +8,27 @@ one studio client profile at Mindbody Site **21712**.
 The path is:
 
 1. Coach Engine: Form Submitted, filtered to New client intake.
-2. A dedicated outbound action sends only approved contact fields to a new Zapier Catch Hook.
+2. A native Add to Workflow handoff enrolls a small helper that sends only approved contact fields to the new Zapier Catch Hook.
 3. Zapier sends structured JSON to the authenticated **coachengine-intake** function.
 4. Netlify persists an intake job before returning HTTP 202.
 5. The scheduled worker checks existing Mindbody profiles, then creates one if appropriate.
 
-The existing **Inferno Liability waiver** workflow and its **ihp waiver lead**
-tag remain in place. Prepare a separate draft integration workflow and Zap rather
-than repurposing the tested reverse Zap. Do not send the entire waiver payload:
-signature images, health limitations, fitness goals, waiver text and marketing
-checkboxes are outside the intake contract.
+Reuse **Inferno Liability waiver**, preserving the initial **ihp waiver lead**
+tag, user assignment, New Studio Client notification, one-minute wait, welcome
+SMS, 90-minute wait and experience/review SMS. The user also requested the existing
+**first class done** tag immediately on waiver submission; add it alongside the
+initial tag. This rule does not verify attendance.
+
+Prepare one native Add to Workflow handoff after the notification and before the
+first wait, plus a small draft helper containing the outbound Custom Webhook.
+The helper has no separate form trigger; enrollment comes from the existing
+workflow. This keeps external delivery retries out of the welcome/review sequence.
+Verify enrollment and failure behavior before approved publication. Do not change
+the live waiver workflow while preparing the helper.
+
+Keep the new intake Zap separate from the tested reverse Zap. Send only curated
+contact fields: signature images, health limitations, fitness goals, waiver text,
+marketing checkboxes and Coach Engine tags are outside the intake contract.
 
 This integration creates a studio profile. It does not set a consumer username,
 password, liability release, membership, purchase or marketing subscription.
@@ -31,8 +42,9 @@ The Git-backed preview deployed all six functions and applied the intake migrati
 the user verified both tables. It has not been merged or deployed to production.
 Step 5 passed: preview HEAD 200, unsigned POST 401 and authorized synthetic
 POST 503 Mindbody client creation disabled. A secret-format configuration issue
-was corrected using a validated private local file. Step 6 prepares a new draft
-source workflow and Zap. No studio API calls have been made by these tests.
+was corrected using a validated private local file. Step 6 prepares integration
+with the existing waiver workflow, a draft webhook helper and the new draft Zap.
+No studio API calls have been made by these tests.
 The reverse flow remains preserved and disabled.
 
 ## Functions and storage
@@ -182,6 +194,24 @@ use this admin diagnostic to distinguish missing site/source settings from an
 invalid bearer secret. The public 503 response stays generic. Raw requests,
 provider responses, credentials and contacts are not logged.
 
+## Zapier conversion
+
+See [the Zapier setup notes](../zapier/README.md) and
+[the paste-ready JavaScript action](../zapier/normalize-intake.cjs).
+Prepare the new draft order as Catch Hook -> synthetic-email filter -> Code by
+Zapier -> authenticated JSON POST to Netlify.
+
+The code accepts mapped fields, converts supported birth-date formats to a
+calendar date, validates international phone numbers and returns one payload_json
+string. It performs no network calls and takes no credentials. Date/phone errors
+report a field name, never the rejected value. Country codes are not guessed
+for local phone numbers; reconcile actual form entry before launch.
+
+The helper's real merge substitution/escaping must still be tested with controlled
+synthetic contacts. A direct synthetic POST from Insomnia only tests Catch Hook
+capture. Keep the helper and Zap in Draft and both integration switches false
+while preparing this setup.
+
 ## Local synthetic lab
 
 Use Node 24 and npm 11+. Existing dependencies and lockfile are retained.
@@ -249,7 +279,7 @@ validation status and required field names. A real write is a separate approval.
 4. Confirm new migration and all six function bundles, including the preserved three.
 5. Configure private Production credentials and actual Coach Engine source IDs.
 6. Confirm business-mode field requirements and approved staff permissions.
-7. Prepare a new draft Zap and curated source workflow for New client intake.
+7. Prepare the new draft Zap and curated helper; review the initial tag addition and native handoff in the existing waiver workflow.
 8. Obtain approval for one bounded synthetic test. Scope any publishing and
    temporary creation enablement explicitly. Verify the created profile in Mindbody,
    the queue's linked IDs/payload cleanup, and one profile after a duplicate.
