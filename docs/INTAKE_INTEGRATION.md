@@ -25,10 +25,13 @@ Existing Mindbody records are matched without overwriting their fields.
 
 ## Implementation state
 
-The intake implementation is local on **codex/coachengine-mindbody-intake**.
-It has not been committed, pushed, merged or deployed. No hosted schema has been
-changed and no studio API calls have been made by implementation tests.
-The previous reverse integration remains preserved and disabled.
+The implementation is on **codex/coachengine-mindbody-intake** in
+[draft PR #2](https://github.com/InfernoTeamLV/MB_Z_CE_Integration/pull/2).
+The Git-backed preview deployed all six functions and applied the intake migration;
+the user verified both tables. It has not been merged or deployed to production.
+Step 5 is currently diagnosing a preview receiver configuration 503. No studio
+API calls have been made by implementation tests. The reverse flow remains
+preserved and disabled.
 
 ## Functions and storage
 
@@ -171,8 +174,11 @@ These are protected operational references, not a claim of anonymization.
 Backups and Zapier's own run history have separate retention policies.
 
 There is no public queue reader or manual requeue API. SQL access is administrative.
-Application logs contain fixed outcome codes; raw requests, provider responses,
-credentials and contacts are not logged.
+Application logs contain fixed outcome codes. A receiver configuration failure
+also names the allowlisted invalid environment variables, without their values;
+use this admin diagnostic to distinguish missing site/source settings from an
+invalid bearer secret. The public 503 response stays generic. Raw requests,
+provider responses, credentials and contacts are not logged.
 
 ## Local synthetic lab
 

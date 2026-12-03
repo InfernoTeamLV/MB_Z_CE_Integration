@@ -42,13 +42,19 @@ export const credential = (value) =>
   value.length <= 2048 &&
   !/[\u0000-\u001f\u007f]/.test(value);
 
+export function receiverConfigurationIssues(env) {
+  return [
+    ["MINDBODY_SITE_ID", validSite],
+    ["COACHENGINE_LOCATION_ID", sourceId],
+    ["COACHENGINE_INTAKE_FORM_ID", sourceId],
+    ["COACHENGINE_INTAKE_SECRET", secretValue]
+  ]
+    .filter(([key, validate]) => !validate(env[key]))
+    .map(([key]) => key);
+}
+
 export function receiverConfigured(env) {
-  return (
-    validSite(env.MINDBODY_SITE_ID) &&
-    sourceId(env.COACHENGINE_LOCATION_ID) &&
-    sourceId(env.COACHENGINE_INTAKE_FORM_ID) &&
-    secretValue(env.COACHENGINE_INTAKE_SECRET)
-  );
+  return receiverConfigurationIssues(env).length === 0;
 }
 
 export function mindbodyConfigured(env) {

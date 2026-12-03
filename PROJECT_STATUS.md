@@ -10,16 +10,16 @@ Create or match a studio client profile only. The existing **Inferno Liability
 waiver** automation and **ihp waiver lead** tag remain in place. The approved
 mapping uses the same provided phone number for HomePhone and MobilePhone.
 
-| Guided step                                                   | State                                |
-| ------------------------------------------------------------- | ------------------------------------ |
-| 1. Confirm source form and profile-only result                | PASS                                 |
-| 2. Inspect required fields and resolve the source form gaps   | PASS                                 |
-| 3. Implement the isolated, disabled-by-default backend        | PASS (local implementation verified) |
-| 4. Verify the local synthetic flow in Insomnia                | PASS (user verified in Insomnia)     |
-| 5. Review GitHub changes and prepare a disabled deployment    | Pending                              |
-| 6. Prepare the new draft source workflow and Zap              | Pending                              |
-| 7. Approve and verify a bounded synthetic end-to-end test     | Pending                              |
-| 8. Review operational readiness and approve production launch | Pending                              |
+| Guided step                                                   | State                                  |
+| ------------------------------------------------------------- | -------------------------------------- |
+| 1. Confirm source form and profile-only result                | PASS                                   |
+| 2. Inspect required fields and resolve the source form gaps   | PASS                                   |
+| 3. Implement the isolated, disabled-by-default backend        | PASS (local implementation verified)   |
+| 4. Verify the local synthetic flow in Insomnia                | PASS (user verified in Insomnia)       |
+| 5. Review GitHub changes and prepare a disabled deployment    | In progress: preview configuration 503 |
+| 6. Prepare the new draft source workflow and Zap              | Pending                                |
+| 7. Approve and verify a bounded synthetic end-to-end test     | Pending                                |
+| 8. Review operational readiness and approve production launch | Pending                                |
 
 ## Verified source requirements
 
@@ -39,10 +39,12 @@ because staff/business-mode requirements can differ from an earlier check.
 Repository: **InfernoTeamLV/MB_Z_CE_Integration**.
 Branch: **codex/coachengine-mindbody-intake**, based on merged main **8156382**.
 
-The intake implementation has not been committed, pushed, merged or deployed.
-No hosted schema has been changed. No real Mindbody API call or profile creation
-has been performed by implementation tests. Actual staff access and source IDs
-remain to be configured and verified privately.
+The implementation was committed and pushed as **3c8a391**. It is under review in
+[draft PR #2](https://github.com/InfernoTeamLV/MB_Z_CE_Integration/pull/2) and has a
+Git-backed Deploy Preview. It has not been merged or deployed to production.
+The preview migration and both intake_jobs/relay_events tables were verified.
+No real Mindbody API call or profile creation has been performed by these tests.
+Actual staff access and production source IDs remain to be configured privately.
 
 The intake has its own authenticated receiver, scheduled worker, maintenance
 function, **intake_jobs** migration, phone/address mapping and SQL idempotency.
@@ -54,7 +56,7 @@ See [the intake guide](docs/INTAKE_INTEGRATION.md) for security, limits and reco
 ## Local verification
 
 - Node 24: npm run check passed, including formatting, syntax/default checks and
-  all 70 tests (37 existing, 33 new).
+  all 71 tests (37 existing, 34 new), including secret-safe configuration diagnostics.
 - npm run security:check passed; npm audit reported zero vulnerabilities.
 - All six Netlify functions packaged for nodejs24.x with the expected schedules.
   Bundle inspection found no private environment or Netlify state files.
@@ -70,9 +72,26 @@ no additional profile after an identical duplicate, wrong-form POST 422,
 missing-address POST 422 and changed-contact POST 409. The final status still
 showed one profile, one created job and payload_cleared=true.
 
-These verify the local synthetic flow. Actual staff permissions, hosted migrations
-and real vendor behavior remain pending. Step 5 begins with a source-control
-review of the feature branch and ignored private files before GitHub publication.
+These verify the local synthetic flow. Actual staff permissions, production
+migrations and real vendor behavior remain pending.
+
+## Preview checkpoint
+
+Step 5 is in progress. PR #2's checks passed, six functions deployed with Node 24,
+the preview HEAD returned 200, and both table-existence checks returned true.
+The preview creation switch and reverse forwarding switch are false.
+
+After the configuration redeploy, an unsigned POST returned **503 Intake receiver
+not configured**, rather than the required 401. Both the PR alias and exact
+deploy permalink reproduce it. Saved site/source IDs and scopes are correct;
+the cause at runtime is not yet confirmed. Configuration diagnostics report only
+allowlisted invalid variable names in admin logs. The public response remains
+generic, and secrets/request contents are never logged.
+
+Current preview: **6b10db2f3b9a20ee332a225b**, database branch
+**codex/coachengine-mindbody-intake**. Keep the PR in draft and stop progression
+until the unsigned POST is 401 and an authorized valid preview POST returns
+503 Mindbody client creation disabled.
 
 ## Preserved reverse flow
 

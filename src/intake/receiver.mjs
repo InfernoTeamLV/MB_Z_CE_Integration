@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import {
   MAX_INTAKE_BYTES,
   reply,
-  receiverConfigured,
+  receiverConfigurationIssues,
   mindbodyConfigured,
   validateIntake,
   intakeKeys
@@ -51,8 +51,12 @@ export async function handleCoachEngineIntake(
 ) {
   if (request.method === "HEAD" || request.method === "GET") return reply(200);
   if (request.method !== "POST") return reply(405, "Method not allowed");
-  if (!receiverConfigured(env)) {
-    logger.error("intake_receiver_not_configured");
+  const configurationIssues = receiverConfigurationIssues(env);
+  if (configurationIssues.length) {
+    // Only allowlisted variable names; never log env values or request contents.
+    logger.error("intake_receiver_not_configured", {
+      invalidFields: configurationIssues
+    });
     return reply(503, "Intake receiver not configured");
   }
   if (!authorized(request, env.COACHENGINE_INTAKE_SECRET)) {

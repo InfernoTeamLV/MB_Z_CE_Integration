@@ -99,6 +99,53 @@ test("intake health checks bypass configuration and storage; methods are restric
   assert.equal(response.headers.get("allow"), "GET, HEAD, POST");
 });
 
+test("intake configuration diagnostics name invalid settings without exposing their values", async () => {
+  const cases = [
+    { key: "MINDBODY_SITE_ID", value: "12345\n" },
+    { key: "COACHENGINE_LOCATION_ID", value: "synthetic location" },
+    { key: "COACHENGINE_INTAKE_FORM_ID", value: "" },
+    { key: "COACHENGINE_INTAKE_SECRET", value: "private-invalid-secret\n" }
+  ];
+  for (const { key, value } of cases) {
+    const errors = [];
+    const response = await call(request(), {
+      env: { ...intakeEnv, [key]: value },
+      logger: { ...quietIntakeLogger, error: (...args) => errors.push(args) },
+      getOutbox() {
+        throw new Error("Must not open storage");
+      }
+    });
+    assert.equal(response.status, 503);
+    assert.equal(await response.text(), "Intake receiver not configured");
+    assert.deepEqual(errors, [
+      ["intake_receiver_not_configured", { invalidFields: [key] }]
+    ]);
+  }
+  const errors = [];
+  assert.equal(
+    (
+      await call(request(), {
+        env: {},
+        logger: { ...quietIntakeLogger, error: (...args) => errors.push(args) }
+      })
+    ).status,
+    503
+  );
+  assert.deepEqual(errors, [
+    [
+      "intake_receiver_not_configured",
+      {
+        invalidFields: [
+          "MINDBODY_SITE_ID",
+          "COACHENGINE_LOCATION_ID",
+          "COACHENGINE_INTAKE_FORM_ID",
+          "COACHENGINE_INTAKE_SECRET"
+        ]
+      }
+    ]
+  ]);
+});
+
 test("intake requires an independent bearer secret, including while creation is off", async () => {
   for (const value of ["", "Bearer wrong", "Bearer " + "x".repeat(40), "sha256=fake"]) {
     assert.equal(
