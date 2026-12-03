@@ -56,7 +56,7 @@ See [the intake guide](docs/INTAKE_INTEGRATION.md) for security, limits and reco
 ## Local verification
 
 - Node 24: npm run check passed, including formatting, syntax/default checks and
-  all 78 tests (37 reverse-relay, 34 intake, 7 Zapier conversion), including secret-safe diagnostics.
+  all 79 tests (37 reverse-relay, 34 intake, 8 Zapier conversion), including secret-safe diagnostics.
 - npm run security:check passed; npm audit reported zero vulnerabilities.
 - All six Netlify functions packaged for nodejs24.x with the expected schedules.
   Bundle inspection found no private environment or Netlify state files.
@@ -124,19 +124,31 @@ The actual source identifiers and account-specific body template are in ignored
 .local files; the public form's emergency-contact merge keys were verified
 without submitting the form.
 
-A paste-ready Code by Zapier conversion step and seven synthetic tests have
-been prepared locally. It handles English-month/US/ISO dates without timezone
-shifts, validates international phone formats and serializes approved fields
-with JSON.stringify. Local phone numbers without a country prefix are rejected;
-that form-entry requirement must be reconciled before launch.
+A paste-ready Code by Zapier conversion step is prepared locally. It handles
+English-month/US/ISO dates without timezone shifts, validates phone formats and
+serializes approved fields with JSON.stringify. The user explicitly approved
+defaulting ten-digit North American client/emergency numbers to +1. Existing
+international +country codes are preserved; an existing leading 1 gains +.
+Malformed and ambiguous unprefixed input is rejected rather than guessed.
 
-Next checkpoint: capture one controlled synthetic record in the new draft
-Catch Hook after the scoped test approval. The request body is prepared as
-.local/zapier-intake-synthetic.json and was converted/validated locally.
-No Catch Hook request, contact creation or publishing was performed here.
-Direct Catch Hook testing will not prove the real helper's merge substitution
-or JSON escaping; those remain separate controlled checks. No changes to the
-live waiver workflow have been made by the assistant.
+The user manually sent the prepared .local/zapier-intake-synthetic.json from
+Insomnia to the new Catch Hook and confirmed HTTP 200, a captured Zapier record,
+and the expected test-client@example.com address. This was a synthetic
+trigger-capture test; it did not invoke the Coach Engine helper or test the
+helper's actual merge substitution/JSON escaping. Those remain controlled checks.
+
+The user configured Step 2's synthetic-email filter and confirmed both results:
+the different email was blocked, the original sample was restored, and the
+original test email continued. The filter condition remains the literal
+test-client@example.com.
+
+Next checkpoint: add Step 3, Code by Zapier -> Run JavaScript, using the updated
+zapier/normalize-intake.cjs and map the 15 documented Input Data keys.
+The Zap/helper remain Draft. No changes to the live waiver workflow, new tag
+application, publishing or Mindbody profile creation were performed here.
+
+Guidance preference: name the website/app and exact workflow, Zap, request or
+file at every checkpoint; keep each reply concise and verify specific results.
 
 ## Preserved reverse flow
 

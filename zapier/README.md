@@ -37,9 +37,13 @@ contact values into that later request.
 
 Dates accept YYYY-MM-DD, US month/day/year, and English month names such as
 Jan 1, 1990. Invalid/future dates are rejected instead of replaced with today.
-Phone punctuation is removed, but a leading +country code is required for both
-phone fields. Local numbers are rejected; no country code is guessed. This
-requirement must be reconciled with actual form entry before launch.
+Phone punctuation is removed. The user approved a +1 default for ten-digit
+North American numbers, applied to both client and emergency-contact phones.
+Eleven-digit numbers already beginning with country code 1 gain the + prefix;
+existing international +country codes are preserved. Other unprefixed numbers,
+extensions and malformed North American formats are rejected. This is format
+validation, not a carrier or phone-ownership lookup.
+[North American format reference](https://nanpa.com/about).
 
 Emergency name/phone are required in this source conversion because the actual
 intake form requires them, even though the backend permits their omission for

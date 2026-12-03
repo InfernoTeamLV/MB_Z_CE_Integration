@@ -31,9 +31,16 @@ function identifier(field) {
 function phone(field, optional = false) {
   const value = text(field, 40, optional);
   if (!value) return "";
-  const normalized = value.replace(/[ ().-]/g, "");
-  // Do not guess a country code for local numbers.
-  if (!/^\+[1-9]\d{6,14}$/.test(normalized)) invalid(field);
+  let normalized = value.replace(/[ ().-]/g, "");
+  const national = /^[2-9]\d{2}[2-9]\d{6}$/;
+  // User-approved +1 default for ten-digit North American input.
+  if (national.test(normalized)) normalized = "+1" + normalized;
+  else if (/^1[2-9]\d{2}[2-9]\d{6}$/.test(normalized)) normalized = "+" + normalized;
+  if (
+    !/^\+[1-9]\d{6,14}$/.test(normalized) ||
+    (normalized.startsWith("+1") && !national.test(normalized.slice(2)))
+  )
+    invalid(field);
   return normalized;
 }
 

@@ -72,13 +72,40 @@ test("Zapier date conversion preserves calendar dates without locale/timezone pa
   }
 });
 
-test("Zapier phone conversion preserves international prefixes and rejects ambiguous local numbers", () => {
+test("Zapier applies the approved +1 default to both phone fields", () => {
+  for (const field of ["phone", "emergency_contact_phone"]) {
+    for (const value of [
+      "7025550123",
+      "(702) 555-0123",
+      "17025550123",
+      "1 (702) 555-0123",
+      "+17025550123"
+    ]) {
+      const result = payload({ ...fixture(), [field]: value });
+      const actual =
+        field === "phone" ? result.contact.phone : result.contact.emergencyContactPhone;
+      assert.equal(actual, "+17025550123");
+      assert.equal(validateIntake(result, env).error, undefined);
+    }
+  }
+});
+
+test("Zapier phone conversion preserves international prefixes and rejects malformed input", () => {
   assert.equal(
     payload({ ...fixture(), phone: "+44 20 7946 0000" }).contact.phone,
     "+442079460000"
   );
   for (const field of ["phone", "emergency_contact_phone"]) {
-    for (const value of ["7025550123", "17025550123", "+1 702 555 0123 ext 9", ""]) {
+    for (const value of [
+      "702555012",
+      "0125550123",
+      "1234567890",
+      "7021550123",
+      "442079460000",
+      "+1702555012",
+      "+1 702 555 0123 ext 9",
+      ""
+    ]) {
       assert.throws(() => payload({ ...fixture(), [field]: value }), {
         message: "Missing or invalid intake field: " + field
       });

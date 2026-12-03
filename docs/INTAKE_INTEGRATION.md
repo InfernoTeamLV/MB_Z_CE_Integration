@@ -204,8 +204,10 @@ Zapier -> authenticated JSON POST to Netlify.
 The code accepts mapped fields, converts supported birth-date formats to a
 calendar date, validates international phone numbers and returns one payload_json
 string. It performs no network calls and takes no credentials. Date/phone errors
-report a field name, never the rejected value. Country codes are not guessed
-for local phone numbers; reconcile actual form entry before launch.
+report a field name, never the rejected value. The user approved a +1 default
+for ten-digit North American numbers in both phone fields; existing international
++country codes remain unchanged. Eleven-digit numbers beginning with 1 receive
+the missing + prefix. Other ambiguous/malformed inputs are rejected.
 
 The helper's real merge substitution/escaping must still be tested with controlled
 synthetic contacts. A direct synthetic POST from Insomnia only tests Catch Hook
