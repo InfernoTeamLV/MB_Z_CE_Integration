@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "locationId": "synthetic-location",
+  "formId": "synthetic-intake-form",
+  "contact": {
+    "id": "synthetic-contact-001",
+    "firstName": "Test",
+    "lastName": "Client",
+    "email": "test-client@example.com",
+    "phone": "+17025550123",
+    "birthDate": "1990-01-01",
+    "addressLine1": "123 Synthetic Street",
+    "city": "Las Vegas",
+    "state": "NV",
+    "postalCode": "89101",
+    "country": "US",
+    "emergencyContactName": "Test Emergency Contact",
+    "emergencyContactPhone": "+17025550124"
+  }
+}

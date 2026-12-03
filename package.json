@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Signed Mindbody client.created webhook relay to Zapier / LeadConnector",
+  "description": "Coach Engine intake to Mindbody client profiles, with a preserved reverse webhook relay",
   "engines": {
     "node": "24.x",
     "npm": ">=11"
@@ -18,7 +18,9 @@
     "test": "node --test tests/*.test.mjs",
     "db:migrate:local": "netlify database migrations apply",
     "sign:sample": "node --env-file=.env scripts/sign-sample.mjs",
-    "security:check": "node scripts/check-secrets.mjs && npm audit --audit-level=low"
+    "security:check": "node scripts/check-secrets.mjs && npm audit --audit-level=low",
+    "dev:intake:synthetic": "node scripts/intake-server.mjs",
+    "test:intake": "node --test tests/intake*.test.mjs"
   },
   "dependencies": {
     "@netlify/database": "2.0.4",
